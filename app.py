@@ -16,6 +16,7 @@ from tkinter import messagebox
 from typing import Dict, List, Optional
 
 import cv2
+# pyrefly: ignore[missing-import]
 import customtkinter as ctk
 import numpy as np
 # pyrefly: ignore[missing-import]
@@ -41,6 +42,90 @@ RED = "#DC2626"
 GRAY = "#9CA3AF"
 SHORTCUT_NOTE = "Shortcuts: Backspace erase, Space space, Esc reset"
 ONE_HAND_MAX_DISTANCE = 1.1
+
+
+def detect_io_contact(hands, aspect):
+    """Conservative raw-landmark detector for SLSL I and O."""
+    if len(hands) != 2:
+        return None
+
+    prepared = []
+    for hand in hands:
+        xy = np.asarray(hand, dtype=np.float32)[:, :2].copy()
+        xy[:, 0] *= aspect
+        prepared.append(xy)
+
+    fingers = [
+        (5, 6, 7, 8),
+        (9, 10, 11, 12),
+        (13, 14, 15, 16),
+        (17, 18, 19, 20),
+    ]
+
+    def straightness(h):
+        values = []
+        for m, p, d, t in fingers:
+            path = (
+                np.linalg.norm(h[m] - h[p])
+                + np.linalg.norm(h[p] - h[d])
+                + np.linalg.norm(h[d] - h[t])
+            )
+            values.append(
+                np.linalg.norm(h[m] - h[t]) / max(path, 1e-6)
+            )
+        return np.asarray(values)
+
+    candidates = []
+
+    for pointing, support in (
+        (prepared[0], prepared[1]),
+        (prepared[1], prepared[0]),
+    ):
+        pr = straightness(pointing)
+        sr = straightness(support)
+
+        # Pointing hand: index straight, other fingers folded.
+        if pr[0] < 0.83:
+            continue
+        if np.count_nonzero(pr[1:] < 0.75) < 2:
+            continue
+
+        # Supporting hand: mostly open.
+        if np.count_nonzero(sr > 0.80) < 3:
+            continue
+
+        palm_width = max(
+            float(np.linalg.norm(support[5] - support[17])),
+            1e-6,
+        )
+
+        # Pointing index tip to the five supporting fingertips.
+        distances = np.linalg.norm(
+            support[[4, 8, 12, 16, 20]] - pointing[8],
+            axis=1,
+        ) / palm_width
+
+        nearest = int(np.argmin(distances))
+        ordered = np.sort(distances)
+
+        # I = middle finger, O = ring finger.
+        if nearest not in (2, 3):
+            continue
+
+        # Require close contact and a clear nearest fingertip.
+        if distances[nearest] > 0.35:
+            continue
+        if ordered[1] - ordered[0] < 0.14:
+            continue
+
+        label = "I" if nearest == 2 else "O"
+        candidates.append((label, float(distances[nearest])))
+
+    if len(candidates) != 1:
+        return None
+
+    return candidates[0]
+
 
 def font_family() -> Optional[str]:
     if sys.platform.startswith("win"):
@@ -162,9 +247,24 @@ class DetectorWorker(threading.Thread):
                 # If dynamic gesture is being actively tracked, suppress static predictions
                 if hands and self.matcher.available and not is_tracking:
                     pred = self.matcher.predict(build_features(hands, aspect=w / h))
+                    io_result = detect_io_contact(hands, w / h)
+
+                    if io_result is not None:
+                        io_label, contact_distance = io_result
+
+                        pred = Prediction(
+                            label=io_label,
+                            confidence=0.86,
+                            top3=[(io_label, 0.86)],
+                            distance=contact_distance,
+                        )
                     if len(hands) == 1 and pred.label is not None:
-                        if pred.label not in ONE_HAND_LETTERS or pred.distance > ONE_HAND_MAX_DISTANCE:
-                            pred = None
+                        if pred.label not in ONE_HAND_LETTERS:
+                            pred = Prediction(None, 0.0, pred.top3, pred.distance,
+                                              rejection_reason="Single hand shown for two-handed letter")
+                        elif pred.distance > ONE_HAND_MAX_DISTANCE:
+                            pred = Prediction(None, 0.0, pred.top3, pred.distance,
+                                              rejection_reason=f"Single-hand distance {pred.distance:.2f} > max {ONE_HAND_MAX_DISTANCE:.2f}")
 
                 if self.settings.show_landmarks:
                     tracker.draw(frame, result)
@@ -342,6 +442,7 @@ class App(ctk.CTk):
         backend_mode = getattr(self.settings, "backend", "template")
         if backend_mode == "ml":
             try:
+                # pyrefly: ignore[missing-import]
                 from ml.backend import MLBackend, BACKEND_ML
                 model_name = getattr(self.settings, "ml_model", "svm_ext")
                 backend = MLBackend(mode=BACKEND_ML, model_name=model_name)
@@ -352,7 +453,7 @@ class App(ctk.CTk):
                 pass  # Fall back to template matching on any load error
 
         try:
-            matcher = TemplateMatcher.from_files(reject_distance=self.settings.max_distance,inter_weight=6.0, rel_weight=10.0)
+            matcher = TemplateMatcher.from_files(reject_distance=self.settings.max_distance, inter_weight=2.0, rel_weight=0.0)
         except ValueError as exc:
             return TemplateMatcher(), str(exc)
         if not matcher.available:
@@ -438,7 +539,7 @@ class App(ctk.CTk):
             self.stop_camera()
         messagebox.showinfo(
             "Record Motion",
-            "Launching BSL Dynamic Gesture Recorder (record_motion.py)...\n\n"
+            "Launching SLSL Dynamic Gesture Recorder (record_motion.py)...\n\n"
             "Camera in main app has been stopped to release the webcam.\n"
             "Restart camera in main app when recording is complete.",
             parent=self,
@@ -716,6 +817,15 @@ class App(ctk.CTk):
             self._update_status(n_hands, self._last_motion[0], self._last_motion[1])
             return
 
+        # Diagnostic log on state change
+        if pred is not None:
+            pred_key = f"{pred.label}:{getattr(pred, 'rejection_reason', None)}"
+            if pred_key != getattr(self, "_last_logged_pred", None):
+                self._last_logged_pred = pred_key
+                if pred.label is not None:
+                    print(f"[predict] letter={pred.label} conf={pred.confidence * 100:.0f}% dist={pred.distance:.2f} top3={pred.top3}")
+                elif getattr(pred, "rejection_reason", None):
+                    print(f"[predict] rejected: {pred.rejection_reason} dist={pred.distance:.2f} top3={pred.top3}")
 
         # 3. Static letters
         event = self.hold.update(label, conf, now, n_hands > 0)
@@ -752,6 +862,8 @@ class App(ctk.CTk):
 
         if pred is not None and pred.top3:
             top = "   ".join(f"{c} {p * 100:.0f}%" for c, p in pred.top3)
+            if pred.label is None and getattr(pred, "rejection_reason", None):
+                top += f" [{pred.rejection_reason}]"
         elif mode == "Dynamic" and label:
             top = f"{label} (Dynamic DTW)"
         else:

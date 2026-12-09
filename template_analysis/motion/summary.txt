@@ -1,0 +1,49 @@
+Loaded  92 templates from /Users/paveepiru/Desktop/sign-language-detector/data/motion_templates.npz
+Templates: 92   shape per template: 30 points x 7 features
+Per label: H=25, J=27, NONE=40
+
+== Size of the stored movements vs the live gates ==
+Live gates: path length >= 0.35 and net displacement >= 0.12 (palm lengths).
+Stored takes are smoothed and resampled, so their path length is slightly smaller than the raw path.
+label   path min  path med  path max  below gate  max disp med
+H           0.80      1.50      3.34           0          1.48
+J           1.46      2.39      2.77           0          1.62
+NONE        0.27      1.46      5.09           2          0.92
+
+Computing pairwise DTW distances (a few seconds)...
+
+== DTW distance statistics ==
+label   within mean  within std  within max
+H             0.237       0.140       0.792
+J             0.087       0.040       0.259
+NONE          0.763       0.275       1.846
+
+Mean distance between classes:
+  H     vs J    : 0.725
+  H     vs NONE : 0.780
+  J     vs NONE : 0.697
+
+== Can a distance threshold alone separate real H/J from NONE movements? ==
+Real H/J takes, leave-one-out distance to own class:   median 0.059, 95th percentile 0.135, max 0.232
+NONE takes, distance to nearest H or J template:       median 0.497, 5th percentile 0.324, min 0.277
+Current reject_distance: 0.65
+-> Clear gap. A reject_distance between 0.13 and 0.32 separates most of them.
+
+== Leave-one-out test (reject_distance=0.65, ambiguity ratio=1.5) ==
+Each take is classified using all the OTHER takes. 'without NONE' hides every NONE template.
+(Takes were recorded in a fixed window, so this tests the stored takes, not live segmentation.)
+
+true     n |             WITH NONE              |            WITHOUT NONE           
+           |    right    wrong   rejected   |    right    wrong   rejected
+H       25 |       25        0          0   |       25        0          0
+J       27 |       27        0          0   |       27        0          0
+NONE    40 |        -        4         36   |        -        7         33   <- 'wrong' = NONE movement accepted as H/J (false letter)
+
+Why takes were rejected (NONE-wins = a NONE template was closest; too-far = above reject_distance;
+ambiguous = H and J both close):
+  H     with NONE   : none rejected
+  H     without NONE: none rejected
+  J     with NONE   : none rejected
+  J     without NONE: none rejected
+  NONE  with NONE   : {'NONE-wins': 36}
+  NONE  without NONE: {'ambiguous': 23, 'too-far': 10}

@@ -1,4 +1,4 @@
-"""Dynamic movement recognition module for British Sign Language (BSL).
+"""Dynamic movement recognition module for British Sign Language (SLSL).
 
 Specialized for movement-based letters such as H and J.
 Uses continuous hand landmark tracking, supporting-hand-relative coordinate
@@ -104,7 +104,7 @@ SUPPORTING_IS_IMAGE_RIGHT = True
 
 def identify_hands(hands, recent_speeds=None):
     if len(hands) < 2:
-        raise ValueError("At least two hands are required for dynamic BSL letter recognition.")
+        raise ValueError("At least two hands are required for dynamic SLSL letter recognition.")
     h0 = np.asarray(hands[0], dtype=np.float32).reshape(21, 3)
     h1 = np.asarray(hands[1], dtype=np.float32).reshape(21, 3)
     h0_is_right_in_image = float(h0[WRIST, 0]) > float(h1[WRIST, 0])
@@ -112,7 +112,7 @@ def identify_hands(hands, recent_speeds=None):
         return h1, h0, 1, 0
     return h0, h1, 0, 1
 
-    # 2. Postural heuristic for BSL:
+    # 2. Postural heuristic for SLSL:
     # Supporting hand is typically an open flat palm (all 4 fingers extended).
     # Moving hand: for J, index is extended while others are curled; for H, flat sweep.
     # Measure finger extension ratio for both hands.
@@ -127,7 +127,7 @@ def identify_hands(hands, recent_speeds=None):
     open0 = openness(h0)
     open1 = openness(h1)
 
-    # More open / flat hand tends to be the supporting base hand in BSL fingerspelling
+    # More open / flat hand tends to be the supporting base hand in SLSL fingerspelling
     if open0 > open1 + 0.15:
         return h1, h0, 1, 0
     elif open1 > open0 + 0.15:
@@ -261,7 +261,7 @@ def validate_gesture_path(label: str, trajectory: np.ndarray) -> Tuple[bool, str
     max_y_disp = np.max(y_vals) - np.min(y_vals)
 
     if label == "H":
-        # BSL 'H': Flat sweep forward along supporting palm (from wrist to fingertips, +Y direction)
+        # SLSL 'H': Flat sweep forward along supporting palm (from wrist to fingertips, +Y direction)
         if total_y_disp < 0.15:
             return False, f"H requires forward sweep along palm (disp={total_y_disp:.2f} < 0.15)"
         if y_vals[-1] < y_vals[0]:
@@ -269,7 +269,7 @@ def validate_gesture_path(label: str, trajectory: np.ndarray) -> Tuple[bool, str
         return True, "Valid H trajectory"
 
     elif label == "J":
-        # BSL 'J': Starts at middle fingertip, sweeps down into palm (-Y) and hooks towards thumb
+        # SLSL 'J': Starts at middle fingertip, sweeps down into palm (-Y) and hooks towards thumb
         # 1. Starts near middle fingertip
         start_dist_mid = traj[0, 6]
         if start_dist_mid > 0.60:
