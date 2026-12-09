@@ -1,6 +1,7 @@
 import csv
 from pathlib import Path
 
+# pyrefly: ignore[missing-import]
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -13,11 +14,12 @@ except ImportError:
 # --------------------------------------------------
 # Configuration
 # --------------------------------------------------
-
 DATA_DIR = Path("data")
-OUTPUT_DIR = Path("template_analysis")
 
 EXTERNAL_FILE = DATA_DIR / "templates_external.npz"
+
+OUTPUT_DIR = Path("template_analysis")
+
 USER_FILE = DATA_DIR / "templates_user.npz"
 
 FEATURE_LEN = 132

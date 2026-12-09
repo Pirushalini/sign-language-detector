@@ -1,7 +1,7 @@
-"""Convert the public BSL landmark CSV files into reference templates.
+"""Convert the public SLSL landmark CSV files into reference templates.
 
-Source: "BSL Numbers & Alphabet Hand Position For MediaPipe" (Kaggle, by
-erentatepe; GitHub: datMaul/BSL_Numbers_and_Alphabet_Recognition). The CSV rows
+Source: "SLSL Numbers & Alphabet Hand Position For MediaPipe" (Kaggle, by
+erentatepe; GitHub: datMaul/SLSL). The CSV rows
 are raw MediaPipe landmarks. They are converted here to the same 132-value
 features that the live app uses, so they can be matched against webcam frames.
 

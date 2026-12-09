@@ -111,10 +111,6 @@ def main() -> None:
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
     tracker = HandTracker()
 
-    if CHART_PATH.exists():
-        cv2.namedWindow(CHART_WINDOW, cv2.WINDOW_NORMAL)
-    else:
-        print(f"Note: {CHART_PATH} not found, so no reference chart window is shown.")
     cv2.namedWindow(WINDOW, cv2.WINDOW_NORMAL)
 
     idx = 0
@@ -136,12 +132,6 @@ def main() -> None:
             tracker.draw(frame, result)
             view = cv2.flip(frame, 1)               # mirror for display only
             letter = letters[idx]
-
-            if letter != shown_letter:
-                img = chart_image(letter)
-                if img is not None:
-                    cv2.imshow(CHART_WINDOW, img)
-                shown_letter = letter
 
             now = time.time()
             if state == "countdown":

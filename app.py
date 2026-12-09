@@ -45,7 +45,7 @@ ONE_HAND_MAX_DISTANCE = 1.1
 
 
 def detect_io_contact(hands, aspect):
-    """Conservative raw-landmark detector for BSL I and O."""
+    """Conservative raw-landmark detector for SLSL I and O."""
     if len(hands) != 2:
         return None
 
@@ -442,6 +442,7 @@ class App(ctk.CTk):
         backend_mode = getattr(self.settings, "backend", "template")
         if backend_mode == "ml":
             try:
+                # pyrefly: ignore[missing-import]
                 from ml.backend import MLBackend, BACKEND_ML
                 model_name = getattr(self.settings, "ml_model", "svm_ext")
                 backend = MLBackend(mode=BACKEND_ML, model_name=model_name)
@@ -538,7 +539,7 @@ class App(ctk.CTk):
             self.stop_camera()
         messagebox.showinfo(
             "Record Motion",
-            "Launching BSL Dynamic Gesture Recorder (record_motion.py)...\n\n"
+            "Launching SLSL Dynamic Gesture Recorder (record_motion.py)...\n\n"
             "Camera in main app has been stopped to release the webcam.\n"
             "Restart camera in main app when recording is complete.",
             parent=self,

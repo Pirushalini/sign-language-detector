@@ -1,4 +1,4 @@
-"""Dynamic gesture recording tool for British Sign Language (BSL) fingerspelling.
+"""Dynamic gesture recording tool for British Sign Language (SLSL) fingerspelling.
 
 Specifically designed for movement-based letters (H and J).
 Records complete multi-frame movement sequences, normalizes palm-relative
@@ -33,7 +33,7 @@ from motion import (DYNAMIC_LETTERS, FEATURE_DIM, MOTION_TEMPLATES, NEGATIVE_LAB
                     save_motion_templates)
 from utils import HandTracker, open_camera
 
-WINDOW = "BSL Dynamic Gesture Recorder"
+WINDOW = "SLSL Dynamic Gesture Recorder"
 COUNTDOWN_SECONDS = 3
 ALL_LABELS = DYNAMIC_LETTERS + [NEGATIVE_LABEL]
 
@@ -84,7 +84,7 @@ def draw_hud(frame: np.ndarray, letter: str, state: str, sample_idx: int, total_
     cv2.addWeighted(overlay, 0.75, frame, 0.25, 0, frame)
 
     # Letter title and progress
-    put_text(frame, f"BSL Movement Letter: {letter}", (24, 46), 1.1, (255, 255, 255), 3)
+    put_text(frame, f"SLSL Movement Letter: {letter}", (24, 46), 1.1, (255, 255, 255), 3)
     put_text(frame, f"Sample: {sample_idx + 1} of {total_samples}", (420, 46), 0.8, (120, 220, 255), 2)
     hands_col = (100, 255, 100) if hands_count == 2 else (0, 165, 255)
     put_text(frame, f"Hands: {hands_count}/2", (640, 46), 0.8, hands_col, 2)
@@ -151,7 +151,7 @@ def main() -> None:
         if l in saved_data:
             saved_data[l].append(t)
 
-    print(f"\nBSL Dynamic Movement Recorder")
+    print(f"\nSLSL Dynamic Movement Recorder")
     print(f"Target letters: {letters}")
     print(f"Samples per letter: {args.samples}")
     print(f"Current saved samples: { {c: len(saved_data[c]) for c in ALL_LABELS} }\n")

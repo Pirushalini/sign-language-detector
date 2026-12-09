@@ -1,11 +1,11 @@
-# Sign Language Detector (BSL Two-Handed Fingerspelling, A–Z)
+# Sign Language Detector (SLSL Two-Handed Fingerspelling, A–Z)
 
 [![Python Version](https://img.shields.io/badge/python-3.9%20%7C%203.10%20%7C%203.11%20%7C%203.12-blue.svg)](https://www.python.org/)
 [![MediaPipe Version](https://img.shields.io/badge/mediapipe-0.10.14-orange.svg)](https://developers.google.com/mediapipe)
 [![GUI](https://img.shields.io/badge/GUI-CustomTkinter-blueviolet.svg)](https://github.com/TomSchimansky/CustomTkinter)
 [![License: Educational Use](https://img.shields.io/badge/License-Educational%20%2F%20Research-green.svg)](NOTICE.md)
 
-A desktop-based British Sign Language (BSL) fingerspelling recognition system that translates the two-handed manual alphabet (A through Z) from a webcam feed into an editable text box.
+A desktop-based British Sign Language (SLSL) fingerspelling recognition system that translates the two-handed manual alphabet (A through Z) from a webcam feed into an editable text box.
 
 The system runs locally on CPU hardware without sending video frames or landmark data over the network. The core recognition pipeline uses an **instance-based template matcher** operating over normalized, scale- and position-invariant hand landmarks without neural network training. To handle the visual and physical nuances of fingerspelling, static template matching is paired with **Dynamic Time Warping (DTW)** for movement-based letters (**H** and **J**) and **raw-landmark contact geometry** for vowel disambiguation (**I** and **O**).
 
@@ -40,7 +40,7 @@ For detailed system architecture, algorithms, and implementation, see [Project D
 
 ## Project Overview
 
-British Sign Language (BSL) fingerspelling uses a two-handed manual alphabet where the non-dominant hand typically serves as a reference palm while the dominant hand performs pointing, contact, or sweeping motions (with the exception of letter **C**, which is signed with a single hand).
+British Sign Language (SLSL) fingerspelling uses a two-handed manual alphabet where the non-dominant hand typically serves as a reference palm while the dominant hand performs pointing, contact, or sweeping motions (with the exception of letter **C**, which is signed with a single hand).
 
 ### Design Principles
 
@@ -57,7 +57,7 @@ British Sign Language (BSL) fingerspelling uses a two-handed manual alphabet whe
 
 ## Key Features
 
-- **Full A–Z Alphabet Support:** Covers all 26 letters of the BSL manual alphabet chart.
+- **Full A–Z Alphabet Support:** Covers all 26 letters of the SLSL manual alphabet chart.
 - **132-Dimensional Invariant Features:** Normalizes translation, radial scale, camera distance, and aspect ratio for one- and two-handed poses.
 - **Hand-Order Invariance:** Dual-order permutation matching evaluates both hand assignments ($\min(D, D_{\text{swap}})$) to handle MediaPipe hand label swaps and varying hand placement.
 - **Dynamic Movement Recognition (H & J):** Trajectory extraction relative to the supporting palm, moving-average smoothing, 30-point arc-length resampling, and Dynamic Time Warping (DTW) matching.
@@ -211,7 +211,7 @@ $$p_c = \frac{\exp\left(-\frac{s_c - s_{\min}}{\tau}\right)}{\sum_{m} \exp\left(
 
 ## Dynamic Letter Recognition (H and J)
 
-In BSL, letters **H** and **J** require movement across the non-dominant palm:
+In SLSL, letters **H** and **J** require movement across the non-dominant palm:
 - **H:** Flat dominant hand sweeps forward across the supporting palm from wrist toward fingertips.
 - **J:** Dominant index tip contacts the supporting middle fingertip, traces downward into the palm, and hooks toward the thumb.
 
@@ -252,7 +252,7 @@ $$\mathbf{f}_{\text{motion}} = \left[ x_8, y_8, z_8, \; x_0, y_0, z_0, \; d_{\te
 
 ## I/O Fingertip Contact Recognition
 
-In BSL, vowels **A**, **E**, **I**, **O**, **U** touch the five digits of the open non-dominant hand (Thumb = A, Index = E, Middle = I, Ring = O, Pinky = U). Because global hand silhouettes for **I** and **O** are nearly identical, the application applies direct contact analysis (`detect_io_contact` in `app.py`).
+In SLSL, vowels **A**, **E**, **I**, **O**, **U** touch the five digits of the open non-dominant hand (Thumb = A, Index = E, Middle = I, Ring = O, Pinky = U). Because global hand silhouettes for **I** and **O** are nearly identical, the application applies direct contact analysis (`detect_io_contact` in `app.py`).
 
 ### Verification Steps
 
@@ -537,7 +537,7 @@ sign-language-detector/
 ├── README.md                   # Project documentation
 │
 ├── assets/
-│   └── alphabet_chart.png      # Reference BSL fingerspelling chart (british-sign.co.uk)
+│   └── alphabet_chart.png      # Reference SLSL fingerspelling chart (british-sign.co.uk)
 │
 ├── data/
 │   ├── templates_user.npz      # Tracked: 1,143 personal calibration static templates (A-Z)
@@ -622,7 +622,7 @@ python evaluate.py
 4. **Lighting Dependency:**
    Dim lighting or uneven backlighting can degrade landmark tracking precision.
 5. **Alphabet Scope:**
-   The system recognizes the 26 static and dynamic letters of the BSL manual alphabet. It does not recognize full BSL vocabulary signs, facial expressions, or numbers.
+   The system recognizes the 26 static and dynamic letters of the SLSL manual alphabet. It does not recognize full SLSL vocabulary signs, facial expressions, or numbers.
 
 ---
 
@@ -630,7 +630,7 @@ python evaluate.py
 
 - **3D Spatial Contact Modeling:** Integrating depth sensors to directly measure finger-to-palm surface contact.
 - **Language Model Integration:** Adding an $n$-gram or beam-search language model for automatic word-level error correction.
-- **Fingerspelled Numerals:** Expanding the motion and static recognizers to cover BSL numerals (1–10).
+- **Fingerspelled Numerals:** Expanding the motion and static recognizers to cover SLSL numerals (1–10).
 - **WebAssembly / Browser Port:** Porting the MediaPipe and NumPy pipeline to WebAssembly / ONNX Runtime Web for browser execution.
 
 ---
@@ -640,11 +640,11 @@ python evaluate.py
 Refer to [NOTICE.md](NOTICE.md) for full provenance and license details:
 
 1. **Landmark Dataset:**
-   - Source: "BSL Numbers and Alphabet Hand Position for MediaPipe" on Kaggle, uploaded by erentatepe.
-   - Origin: Final-year project repository `bsl_numbers_and_alphabet_recognition` at Brunel University by datMaul.
+   - Source: "SLSL Numbers and Alphabet Hand Position for MediaPipe" on Kaggle, uploaded by erentatepe.
+   - Origin: Final-year project repository `SLSL_numbers_and_alphabet_recognition` at Brunel University by datMaul.
    - License Status: Listed as "Unknown" on Kaggle; no license file in the source repository.
    - **Usage Restriction:** The raw CSV files and generated `templates_external.npz` are used solely for educational study and research. They are excluded from version control (`.gitignore`) and are not redistributed.
-2. **BSL Alphabet Reference Chart:**
+2. **SLSL Alphabet Reference Chart:**
    - Image: `assets/alphabet_chart.png`.
    - Source: "British Sign Language Fingerspelling Chart" from [british-sign.co.uk](https://www.british-sign.co.uk/).
    - Copyright: &copy; british-sign.co.uk (marked "Free to print"). Used strictly as an on-screen visual reference.

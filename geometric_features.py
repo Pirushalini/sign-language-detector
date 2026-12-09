@@ -1,5 +1,5 @@
 
-"""Geometric feature extraction for BSL static recognition.
+"""Geometric feature extraction for SLSL static recognition.
 
 Original: 132D landmarks
 152D: 132D + 10 tip-palm distances + 10 joint angles
