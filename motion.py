@@ -1,4 +1,4 @@
-"""Dynamic movement recognition module for British Sign Language (SLSL).
+"""Dynamic movement recognition module for Sri Lankan Sign Language (SLSL).
 
 Specialized for movement-based letters such as H and J.
 Uses continuous hand landmark tracking, supporting-hand-relative coordinate

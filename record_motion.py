@@ -1,4 +1,4 @@
-"""Dynamic gesture recording tool for British Sign Language (SLSL) fingerspelling.
+"""Dynamic gesture recording tool for Sri Lankan Sign Language (SLSL) fingerspelling.
 
 Specifically designed for movement-based letters (H and J).
 Records complete multi-frame movement sequences, normalizes palm-relative

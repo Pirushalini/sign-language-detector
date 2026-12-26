@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "signdetector"
+version = "0.1.0"
+description = "Two-handed fingerspelling recognition (A-Z) from photos, video or a webcam"
+readme = "signdetector/README.md"
+requires-python = ">=3.9,<3.13"
+dependencies = [
+    # 0.10.30 and newer removed mp.solutions, which the hand tracker uses
+    "mediapipe>=0.10.14,<=0.10.21",
+    "numpy<2",
+]
+
+[tool.setuptools]
+packages = ["signdetector"]
+
+[tool.setuptools.package-data]
+signdetector = ["data/*.npz"]

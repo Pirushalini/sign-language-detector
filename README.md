@@ -5,7 +5,7 @@
 [![GUI](https://img.shields.io/badge/GUI-CustomTkinter-blueviolet.svg)](https://github.com/TomSchimansky/CustomTkinter)
 [![License: Educational Use](https://img.shields.io/badge/License-Educational%20%2F%20Research-green.svg)](NOTICE.md)
 
-A desktop-based British Sign Language (SLSL) fingerspelling recognition system that translates the two-handed manual alphabet (A through Z) from a webcam feed into an editable text box.
+A desktop-based Sri Lankan Sign Language (SLSL) fingerspelling recognition system that translates the two-handed manual alphabet (A through Z) from a webcam feed into an editable text box.
 
 The system runs locally on CPU hardware without sending video frames or landmark data over the network. The core recognition pipeline uses an **instance-based template matcher** operating over normalized, scale- and position-invariant hand landmarks without neural network training. To handle the visual and physical nuances of fingerspelling, static template matching is paired with **Dynamic Time Warping (DTW)** for movement-based letters (**H** and **J**) and **raw-landmark contact geometry** for vowel disambiguation (**I** and **O**).
 
@@ -40,7 +40,7 @@ For detailed system architecture, algorithms, and implementation, see [Project D
 
 ## Project Overview
 
-British Sign Language (SLSL) fingerspelling uses a two-handed manual alphabet where the non-dominant hand typically serves as a reference palm while the dominant hand performs pointing, contact, or sweeping motions (with the exception of letter **C**, which is signed with a single hand).
+Sri Lankan Sign Language (SLSL) fingerspelling uses a two-handed manual alphabet where the non-dominant hand typically serves as a reference palm while the dominant hand performs pointing, contact, or sweeping motions (with the exception of letter **C**, which is signed with a single hand).
 
 ### Design Principles
 
@@ -646,7 +646,7 @@ Refer to [NOTICE.md](NOTICE.md) for full provenance and license details:
    - **Usage Restriction:** The raw CSV files and generated `templates_external.npz` are used solely for educational study and research. They are excluded from version control (`.gitignore`) and are not redistributed.
 2. **SLSL Alphabet Reference Chart:**
    - Image: `assets/alphabet_chart.png`.
-   - Source: "British Sign Language Fingerspelling Chart" from [british-sign.co.uk](https://www.british-sign.co.uk/).
+   - Source: "Sri Lankan Sign Language Fingerspelling Chart" from [british-sign.co.uk](https://www.british-sign.co.uk/).
    - Copyright: &copy; british-sign.co.uk (marked "Free to print"). Used strictly as an on-screen visual reference.
 3. **Codebase License:**
    - Application code, feature extractors (`utils.py`), template matcher (`matcher.py`), motion recognizer (`motion.py`), contact detection (`app.py`), and calibration tools were developed independently from scratch.
