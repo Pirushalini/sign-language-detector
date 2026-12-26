@@ -646,7 +646,7 @@ Refer to [NOTICE.md](NOTICE.md) for full provenance and license details:
    - **Usage Restriction:** The raw CSV files and generated `templates_external.npz` are used solely for educational study and research. They are excluded from version control (`.gitignore`) and are not redistributed.
 2. **SLSL Alphabet Reference Chart:**
    - Image: `assets/alphabet_chart.png`.
-   - Source: "Sri Lankan Sign Language Fingerspelling Chart" from [british-sign.co.uk](https://www.british-sign.co.uk/).
+   - Source: "British Sign Language Fingerspelling Chart" from [british-sign.co.uk](https://www.british-sign.co.uk/).
    - Copyright: &copy; british-sign.co.uk (marked "Free to print"). Used strictly as an on-screen visual reference.
 3. **Codebase License:**
    - Application code, feature extractors (`utils.py`), template matcher (`matcher.py`), motion recognizer (`motion.py`), contact detection (`app.py`), and calibration tools were developed independently from scratch.
