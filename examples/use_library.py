@@ -10,11 +10,11 @@ import cv2
 from signdetector import SignDetector
 
 with SignDetector() as detector:
-    if len(sys.argv) > 1:
+    if len(sys.argv) > 1:  #photo mode
         result = detector.predict(sys.argv[1])
         print(result.label or f"No letter ({result.rejection_reason})", f"{result.confidence:.0%}")
     else:
-        for result in detector.stream(camera=0, draw=True):
+        for result in detector.stream(camera=0, draw=True):   #webcam mode
             if result.new_letter:
                 print(result.new_letter, "->", result.text)
             picture = cv2.flip(result.frame, 1)

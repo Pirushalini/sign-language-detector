@@ -8,6 +8,8 @@ from typing import List, Sequence
 import cv2
 import numpy as np
 
+from ._quiet import quiet
+
 # ---------------------------------------------------------------- paths
 DATA_DIR = Path(__file__).resolve().parent / "data"      # shipped inside the package
 USER_TEMPLATES = DATA_DIR / "templates_user.npz"
@@ -97,19 +99,29 @@ class HandTracker:
                 "Install a compatible one: pip install \"mediapipe>=0.10.14,<=0.10.21\" (Python 3.9-3.12)")
 
         self._mp = mp
-        self._hands = mp.solutions.hands.Hands(
-            static_image_mode=static_image,
-            max_num_hands=2,
-            model_complexity=1,
-            min_detection_confidence=min_detection,
-            min_tracking_confidence=min_tracking,
-        )
+        self._warm = False      # True once a hand was seen: MediaPipe prints nothing new after that
+        with quiet():
+            self._hands = mp.solutions.hands.Hands(
+                static_image_mode=static_image,
+                max_num_hands=2,
+                model_complexity=1,
+                min_detection_confidence=min_detection,
+                min_tracking_confidence=min_tracking,
+            )
+            # MediaPipe starts in the background. One empty picture makes it finish here,
+            # so that late start-up messages are caught too.
+            self._hands.process(np.zeros((64, 64, 3), np.uint8))
 
     def process(self, frame_bgr: np.ndarray):
         """Return (list of (21, 3) arrays, raw MediaPipe result) for a BGR frame."""
         rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
         rgb.flags.writeable = False
-        result = self._hands.process(rgb)
+        if self._warm:
+            result = self._hands.process(rgb)
+        else:
+            with quiet():
+                result = self._hands.process(rgb)
+            self._warm = bool(result.multi_hand_landmarks)
         hands = []
         if result.multi_hand_landmarks:
             for hl in result.multi_hand_landmarks:
@@ -138,9 +150,10 @@ class HandTracker:
 # ----------------------------------------------------------------- camera
 def open_camera(index: int) -> cv2.VideoCapture:
     """Open a camera. DirectShow starts much faster on Windows."""
-    if sys.platform.startswith("win"):
-        return cv2.VideoCapture(index, cv2.CAP_DSHOW)
-    return cv2.VideoCapture(index)
+    with quiet():
+        if sys.platform.startswith("win"):
+            return cv2.VideoCapture(index, cv2.CAP_DSHOW)
+        return cv2.VideoCapture(index)
 
 
 def list_cameras(max_index: int = 4) -> List[int]:

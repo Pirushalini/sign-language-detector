@@ -45,7 +45,16 @@ for result in detector.stream(video="clip.mp4"):
 
 Options: `SignDetector(threshold=0.8, hold_time=1.0, smoothing=7, max_distance=1.5, auto_space=False)`
 
+## Messages and files
+
+- The library prints nothing and writes no log files.
+- To see its details while debugging, turn on Python's own logging:
+  `logging.basicConfig(level=logging.DEBUG)`
+- MediaPipe loads matplotlib, which saves a font list in the user's cache folder on its first run.
+
 ## Good to know
+
+- **One detector per video.** Do not share one `SignDetector` between threads.
 
 - **H and J are movements**, so `predict()` on a photo cannot return them. Use video.
 - **Do not mirror frames** before passing them in. Mirror only what you display.

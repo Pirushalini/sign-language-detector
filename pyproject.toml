@@ -18,4 +18,4 @@ dependencies = [
 packages = ["signdetector"]
 
 [tool.setuptools.package-data]
-signdetector = ["data/*.npz"]
+signdetector = ["data/*.npz", "py.typed"]

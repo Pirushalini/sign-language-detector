@@ -9,6 +9,7 @@ from typing import Iterator, List, Optional, Sequence, Union
 import cv2
 import numpy as np
 
+from ._quiet import quiet
 from .contact import detect_io_contact
 from .logic import HoldToAdd, Smoother
 from .matcher import Prediction, TemplateMatcher
@@ -51,6 +52,14 @@ class SignDetector:
     def __init__(self, threshold: float = 0.8, hold_time: float = 1.0, smoothing: int = 7,
                  max_distance: float = 1.5, auto_space: bool = False, auto_space_delay: float = 2.0,
                  extra_templates: Sequence[PathLike] = (), use_builtin: bool = True):
+        for name, value, low, high in [("threshold", threshold, 0, 1), ("hold_time", hold_time, 0, 60),
+                                       ("smoothing", smoothing, 1, 1000),
+                                       ("max_distance", max_distance, 0, float("inf")),
+                                       ("auto_space_delay", auto_space_delay, 0, 3600)]:
+            if not low <= value <= high:        # also catches NaN
+                raise ValueError(f"{name} must be between {low} and {high}, got {value}")
+        if smoothing != int(smoothing):
+            raise ValueError(f"smoothing must be a whole number, got {smoothing}")
         if isinstance(extra_templates, (str, Path)):
             extra_templates = [extra_templates]
         paths = [Path(p) for p in extra_templates]
@@ -63,7 +72,7 @@ class SignDetector:
         if not self._matcher.available:
             raise ValueError("No templates loaded. Pass extra_templates or keep use_builtin=True.")
         self._motion = MotionRecognizer.from_files()
-        self._smoother = Smoother(smoothing)
+        self._smoother = Smoother(int(smoothing))
         self._hold = HoldToAdd(hold_time=hold_time, threshold=threshold,
                                auto_space=auto_space, auto_space_delay=auto_space_delay)
         self._video_tracker: Optional[HandTracker] = None
@@ -84,9 +93,7 @@ class SignDetector:
         H and J are movements, so they need video: use stream() or process_frame().
         """
         if isinstance(image, (str, Path)):
-            picture = cv2.imread(str(image))
-            if picture is None:
-                raise FileNotFoundError(f"Cannot read image: {image}")
+            picture = _read_image(image)
         else:
             picture = _check_frame(image)
         if self._image_tracker is None:
@@ -210,21 +217,30 @@ class SignDetector:
         if video is not None:
             if not Path(video).is_file():
                 raise FileNotFoundError(f"Video not found: {video}")
-            cap = cv2.VideoCapture(str(video))
+            with quiet():
+                cap = cv2.VideoCapture(str(video))
         else:
             cap = open_camera(camera)
         try:
             if not cap.isOpened():
-                raise RuntimeError(f"Cannot open {video if video is not None else f'camera {camera}'}")
+                raise RuntimeError(f"Cannot open video: {video}" if video is not None else
+                                   f"Cannot open camera {camera}. Check that it is connected, not used by "
+                                   "another app, and that this program may use it (privacy settings).")
             if video is None:
                 cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
                 cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
             fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
             index = failures = 0
             while True:
-                ok, frame = cap.read()
+                if index == 0:
+                    with quiet():       # a damaged file makes the video reader print messages
+                        ok, frame = cap.read()
+                else:
+                    ok, frame = cap.read()
                 if not ok:
                     if video is not None:
+                        if index == 0:
+                            raise RuntimeError(f"No pictures could be read from video: {video}")
                         return
                     failures += 1
                     if failures > 30:
@@ -245,6 +261,10 @@ class SignDetector:
                 tracker.close()
         self._video_tracker = self._image_tracker = None
 
+    def __repr__(self) -> str:
+        return (f"SignDetector(threshold={self._hold.threshold}, hold_time={self._hold.hold_time}, "
+                f"max_distance={self._matcher.reject_distance}, templates={len(self._matcher.y)})")
+
     def __enter__(self) -> "SignDetector":
         return self
 
@@ -252,9 +272,20 @@ class SignDetector:
         self.close()
 
 
+def _read_image(path: PathLike) -> np.ndarray:
+    if not Path(path).is_file():
+        raise FileNotFoundError(f"Image not found: {path}")
+    data = np.fromfile(str(path), dtype=np.uint8)       # unlike cv2.imread: any file name, no messages
+    picture = cv2.imdecode(data, cv2.IMREAD_COLOR) if data.size else None
+    if picture is None:
+        raise ValueError(f"Not a readable image: {path}")
+    return picture
+
+
 def _check_frame(frame) -> np.ndarray:
-    if not isinstance(frame, np.ndarray) or frame.ndim != 3 or frame.shape[2] != 3:
-        raise ValueError("Expected a BGR picture: a numpy array of shape (height, width, 3)")
+    if (not isinstance(frame, np.ndarray) or frame.ndim != 3 or frame.shape[2] != 3
+            or frame.dtype != np.uint8 or frame.size == 0):
+        raise ValueError("Expected a BGR picture: a uint8 numpy array of shape (height, width, 3)")
     return frame
 
 
@@ -262,6 +293,8 @@ def _check_hands(hands) -> List[np.ndarray]:
     out = [np.asarray(h, dtype=np.float32) for h in hands]
     if len(out) > 2 or any(h.shape != (21, 3) for h in out):
         raise ValueError("Expected up to two hands, each an array of shape (21, 3)")
+    if not all(np.isfinite(h).all() for h in out):
+        raise ValueError("Landmarks contain NaN or infinity")
     return out
 
 
