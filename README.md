@@ -1,21 +1,36 @@
 # Sign Language Detector (SLSL Two-Handed Fingerspelling, A–Z)
 
 [![Python Version](https://img.shields.io/badge/python-3.9%20%7C%203.10%20%7C%203.11%20%7C%203.12-blue.svg)](https://www.python.org/)
-[![MediaPipe Version](https://img.shields.io/badge/mediapipe-0.10.14-orange.svg)](https://developers.google.com/mediapipe)
+[![MediaPipe Version](https://img.shields.io/badge/mediapipe-0.10.14%20to%200.10.21-orange.svg)](https://developers.google.com/mediapipe)
 [![GUI](https://img.shields.io/badge/GUI-CustomTkinter-blueviolet.svg)](https://github.com/TomSchimansky/CustomTkinter)
-[![License: Educational Use](https://img.shields.io/badge/License-Educational%20%2F%20Research-green.svg)](NOTICE.md)
+[![License: Educational Use](https://img.shields.io/badge/License-Educational%20%2F%20Research-green.svg)](#dataset-attribution-and-license-information)
 
-A desktop-based Sri Lankan Sign Language (SLSL) fingerspelling recognition system that translates the two-handed manual alphabet (A through Z) from a webcam feed into an editable text box.
+A Sri Lankan Sign Language (SLSL) fingerspelling recognition system for the two-handed manual alphabet (A through Z). It comes in two forms:
+
+- **`signdetector`**, a Python library that other programs can import to read letters from photos, video files or a webcam.
+- **`app.py`**, a desktop app that turns a webcam feed into an editable text box.
 
 The system runs locally on CPU hardware without sending video frames or landmark data over the network. The core recognition pipeline uses an **instance-based template matcher** operating over normalized, scale- and position-invariant hand landmarks without neural network training. To handle the visual and physical nuances of fingerspelling, static template matching is paired with **Dynamic Time Warping (DTW)** for movement-based letters (**H** and **J**) and **raw-landmark contact geometry** for vowel disambiguation (**I** and **O**).
 
-## Technical Documentation
+## Current Status
 
-For detailed system architecture, algorithms, and implementation, see [Project Documentation](PROJECT_DOCUMENTATION.md).
+*Last updated: 29 December 2026*
+
+| Part | Status |
+| :--- | :--- |
+| Python library (`signdetector`) | Working. All 26 letters were recognised at least once in live webcam tests by one team member. |
+| Desktop app (`app.py`) | Unchanged by the library work. It still uses its own copy of the recognition code, not the library. |
+| Automated tests | 57 tests for the library. On macOS, 56 pass and 1 is skipped because it needs a sample photo. |
+| Logging | The library prints nothing and writes no log files. |
+| Accuracy for new signers | **Low.** Only 6 of 24 internet photos of other people were recognised (A, C, G, W, X, Z). |
+| Web API | Not started. |
+
 ---
 
 ## Table of Contents
 
+- [Current Status](#current-status)
+- [Using the Python Library](#using-the-python-library)
 - [Project Overview](#project-overview)
 - [Key Features](#key-features)
 - [Technologies Used](#technologies-used)
@@ -38,6 +53,45 @@ For detailed system architecture, algorithms, and implementation, see [Project D
 
 ---
 
+## Using the Python Library
+
+Requires Python 3.9 to 3.12. Install it from a clone of this repository:
+
+```bash
+pip install -e .
+```
+
+Or install it directly into another project:
+
+```bash
+pip install "git+https://github.com/Pirushalini/sign-language-detector.git@fix-letter-recognition-accuracy"
+```
+
+Then import it in any Python program:
+
+```python
+from signdetector import SignDetector
+
+detector = SignDetector()
+
+# One photo (H and J are movements, so they need video)
+result = detector.predict("photo.jpg")
+print(result.label, result.confidence)
+
+# Webcam
+for result in detector.stream(camera=0):
+    if result.new_letter:
+        print(result.new_letter, "->", result.text)
+```
+
+A webcam demo is in [`examples/use_library.py`](examples/use_library.py). All functions and options are described in the [library README](signdetector/README.md).
+
+> [!NOTE]
+> The library has its own copy of the templates in `signdetector/data/`. New recordings made with `calibrate.py` or `record_motion.py` are saved in `data/`, so copy the files across to use them in the library:
+> `cp data/templates_user.npz data/motion_templates.npz signdetector/data/`
+
+---
+
 ## Project Overview
 
 Sri Lankan Sign Language (SLSL) fingerspelling uses a two-handed manual alphabet where the non-dominant hand typically serves as a reference palm while the dominant hand performs pointing, contact, or sweeping motions (with the exception of letter **C**, which is signed with a single hand).
@@ -51,12 +105,13 @@ Sri Lankan Sign Language (SLSL) fingerspelling uses a two-handed manual alphabet
 3. **Full Alphabet Architecture (A–Z):**
    Static letters are evaluated through the 132-D template matcher, movement letters (**H** and **J**) are handled by a streaming trajectory recognizer, and ambiguous vowel contacts (**I** and **O**) are evaluated with direct contact geometry.
 4. **Decoupled Processing:**
-   Camera acquisition and landmark inference execute in a background worker thread (`DetectorWorker`), keeping the CustomTkinter GUI responsive.
+   In the desktop app, camera acquisition and landmark inference execute in a background worker thread (`DetectorWorker`), keeping the CustomTkinter GUI responsive.
 
 ---
 
 ## Key Features
 
+- **Importable Python Library:** `signdetector` offers the same recognition without a window, for photos, video files, webcams or existing landmarks.
 - **Full A–Z Alphabet Support:** Covers all 26 letters of the SLSL manual alphabet chart.
 - **132-Dimensional Invariant Features:** Normalizes translation, radial scale, camera distance, and aspect ratio for one- and two-handed poses.
 - **Hand-Order Invariance:** Dual-order permutation matching evaluates both hand assignments ($\min(D, D_{\text{swap}})$) to handle MediaPipe hand label swaps and varying hand placement.
@@ -65,7 +120,6 @@ Sri Lankan Sign Language (SLSL) fingerspelling uses a two-handed manual alphabet
 - **Temporal Smoothing and Hold-to-Add:** A 7-frame majority voting buffer reduces transient noise, and a configurable `HoldToAdd` timer (default 1.0 s) prevents repeated-character stutter while a sign is held.
 - **Desktop GUI:** Built with CustomTkinter, providing live camera display, optional skeleton overlay, relative confidence gauges, hold progress bars, top-3 candidates, accumulated text editing, and a settings modal.
 - **Built-in Recording Tools:** Guided interactive scripts for static templates (`calibrate.py`) and dynamic motion takes (`record_motion.py`).
-- **Optional Machine Learning Backend:** Duck-type compatible `MLBackend` architecture supporting scikit-learn models (SVM, KNN, Random Forest, MLP) via the Settings interface.
 
 ---
 
@@ -73,12 +127,11 @@ Sri Lankan Sign Language (SLSL) fingerspelling uses a two-handed manual alphabet
 
 | Category | Technology / Library | Version / Requirement | Purpose |
 | :--- | :--- | :--- | :--- |
-| **Language** | Python | 3.9 – 3.12 (CPython) | Application runtime (MediaPipe 0.10.14 requires Python $\le$ 3.12) |
-| **Vision & Pose** | Google MediaPipe | `mediapipe==0.10.14` | 21-point 3D hand landmark tracking |
-| **Video & Imaging** | OpenCV | `opencv-python` (via MediaPipe) | Camera capture, frame transformations, DirectShow support |
+| **Language** | Python | 3.9 – 3.12 (CPython) | Application runtime (the supported MediaPipe versions require Python $\le$ 3.12) |
+| **Vision & Pose** | Google MediaPipe | `mediapipe>=0.10.14,<=0.10.21` | 21-point 3D hand landmark tracking |
+| **Video & Imaging** | OpenCV | `opencv-contrib-python` (via MediaPipe) | Camera capture, frame transformations, DirectShow support |
 | **Numerical Computing** | NumPy | `numpy==1.26.4` | Vectorized distance metrics, DTW, linear algebra |
-| **Machine Learning** | scikit-learn | `scikit-learn>=1.3` | Offline benchmarking, classification metrics, optional ML backend |
-| **Visualization** | Matplotlib | `matplotlib>=3.7` | Confusion matrix generation, template analysis plots |
+| **Visualization** | Matplotlib | `matplotlib>=3.7` | Template analysis plots |
 | **Desktop GUI** | CustomTkinter & Pillow | `customtkinter>=5.2`, `pillow>=10.0` | Light-theme desktop interface and image rendering |
 | **Testing** | pytest | `pytest>=7.0` | Automated test suite execution |
 
@@ -86,7 +139,7 @@ Sri Lankan Sign Language (SLSL) fingerspelling uses a two-handed manual alphabet
 
 ## System Architecture
 
-The following diagram illustrates the data flow from camera capture to text display:
+The following diagram illustrates the data flow from camera capture to text display. The library follows the same steps:
 
 ```mermaid
 flowchart TD
@@ -138,7 +191,7 @@ flowchart TD
 
 ## How the Recognition System Works
 
-Inference runs in a dedicated `DetectorWorker` background thread:
+In the desktop app, inference runs in a dedicated `DetectorWorker` background thread. The library runs the same steps inside `SignDetector.process_frame()`:
 
 1. **Frame Capture and Pose Tracking:**
    Webcam frames are acquired at $1280 \times 720$ and processed via MediaPipe Hands (`static_image_mode=False`, `max_num_hands=2`). MediaPipe outputs up to two hand skeletons with 21 normalized 3D landmarks each.
@@ -252,7 +305,7 @@ $$\mathbf{f}_{\text{motion}} = \left[ x_8, y_8, z_8, \; x_0, y_0, z_0, \; d_{\te
 
 ## I/O Fingertip Contact Recognition
 
-In SLSL, vowels **A**, **E**, **I**, **O**, **U** touch the five digits of the open non-dominant hand (Thumb = A, Index = E, Middle = I, Ring = O, Pinky = U). Because global hand silhouettes for **I** and **O** are nearly identical, the application applies direct contact analysis (`detect_io_contact` in `app.py`).
+In SLSL, vowels **A**, **E**, **I**, **O**, **U** touch the five digits of the open non-dominant hand (Thumb = A, Index = E, Middle = I, Ring = O, Pinky = U). Because global hand silhouettes for **I** and **O** are nearly identical, the application applies direct contact analysis (`detect_io_contact` in `app.py` and `signdetector/contact.py`).
 
 ### Verification Steps
 
@@ -307,21 +360,22 @@ Static matching in `app.py`, `matcher.py`, `calibrate.py`, and `import_dataset.p
 
 | File Path | Status in Git | Description |
 | :--- | :---: | :--- |
-| `data/templates_user.npz` | **Tracked** | 1,143 static templates across letters A–Z (excluding H and J). |
-| `data/motion_templates.npz` | **Tracked** | 68 movement templates for **H**, **J**, and transition class **NONE**. |
+| `data/templates_user.npz` | **Tracked** | 1,162 static templates across letters A–Z (excluding H and J). |
+| `data/motion_templates.npz` | **Tracked** | 92 movement templates: 25 for **H**, 27 for **J** and 40 for the transition class **NONE**. |
+| `signdetector/data/` | **Tracked** | Copies of the two files above, installed with the library. |
 | `data/templates_external.npz` | **Untracked (`.gitignore`)** | Preprocessed external dataset templates from `import_dataset.py`. |
 | `data/external/` | **Untracked (`.gitignore`)** | Target folder for raw Kaggle CSV files. |
 
 > [!WARNING]
 > **Initial Accuracy on a Fresh Clone:**
 > - `templates_external.npz` is excluded from Git due to licensing restrictions.
-> - The tracked `data/templates_user.npz` file contains **only 1 sample each** for letters **E**, **I**, and **O** (other static letters have 40–100 samples).
-> - The tracked `data/motion_templates.npz` file contains **only 1 take** for letter **H** (27 takes for J, 40 takes for NONE).
+> - The tracked `data/templates_user.npz` file contains **only 1 sample each** for letters **I** and **O** (other static letters have 40–100 samples). In practice, **I** and **O** rely on the fingertip contact check.
+> - All recordings come from the project team, so results are weaker for other signers.
 > - As a result, immediate high-accuracy A–Z recognition is not guaranteed out-of-the-box on a fresh clone. Users should run `calibrate.py` and `record_motion.py` to populate representative samples for their hand physiology and camera setup.
 
 ### Generating External Templates (`import_dataset.py`)
 
-If you have access to the Kaggle landmark dataset referenced in [NOTICE.md](NOTICE.md):
+If you have access to the Kaggle landmark dataset described under [Dataset Attribution](#dataset-attribution-and-license-information):
 
 1. Download `two_hand_dataset.csv` and `one_hand_dataset.csv`.
 2. Place both files in `data/external/`.
@@ -333,23 +387,26 @@ python import_dataset.py --per-class 400 --mirror
 
 ### Guided Calibration (`calibrate.py`)
 
-Record personal static templates against the on-screen reference chart:
+Record personal static templates. If `assets/alphabet_chart.png` exists, it is shown as a reference; the chart is not included in the repository.
 
 ```bash
 # Record all 26 letters
 python calibrate.py
 
-# Record specific letters (e.g., supplement E, I, O)
-python calibrate.py --letters E I O
+# Add samples for specific letters and keep the old ones
+python calibrate.py --letters I O --append
 
 # Advanced options
 python calibrate.py --letters A B C --samples 60 --camera 0 --append
 ```
 
 **Controls:**
-- `SPACE`: Start countdown and record ~40 samples.
+- `SPACE`: Start countdown and record 40 samples (change with `--samples`). They are saved as soon as the letter is finished.
 - `N` / `P`: Next / Previous letter.
-- `Q` or `ESC`: Save and exit (templates are appended/saved to `data/templates_user.npz`).
+- `Q` or `ESC`: Exit. Templates are stored in `data/templates_user.npz`.
+
+> [!WARNING]
+> Without `--append`, `calibrate.py` and `record_motion.py` **replace** the existing recordings of every letter you record.
 
 ### Dynamic Motion Recording (`record_motion.py`)
 
@@ -359,14 +416,15 @@ Record trajectories for dynamic letters:
 # Launch interactive recorder
 python record_motion.py
 
-# Record letter H
-python record_motion.py --letters H --samples 25
+# Add takes for letter H and keep the old ones
+python record_motion.py --letters H --append
 ```
 
 **Controls:**
 - `SPACE`: Start countdown / finish recording take.
 - `A` / `D`: Accept / Discard take.
-- Saved to `data/motion_templates.npz`. Use `python check_templates.py --clean` to audit and clean outlier clips.
+- `N` / `P`: Next / Previous letter. `Q` or `ESC`: Exit.
+- Saved to `data/motion_templates.npz`. Use `python analyze_motion_templates.py` to plot and check the recorded takes.
 
 ---
 
@@ -374,7 +432,7 @@ python record_motion.py --letters H --samples 25
 
 ### Prerequisites
 
-- **Python:** **3.9, 3.10, 3.11, or 3.12** (MediaPipe 0.10.14 does not provide pre-built wheels for Python 3.13+).
+- **Python:** **3.9, 3.10, 3.11, or 3.12** (the supported MediaPipe versions have no pre-built wheels for Python 3.13+).
 - **Webcam:** Internal or external USB camera.
 
 ### Setup Steps
@@ -386,7 +444,7 @@ git clone https://github.com/Pirushalini/sign-language-detector.git
 cd sign-language-detector
 git checkout fix-letter-recognition-accuracy
 
-python3 -m venv .venv
+python3.11 -m venv .venv      # or python3.9, python3.10, python3.12
 source .venv/bin/activate
 python -m pip install --upgrade pip
 pip install -r requirements.txt
@@ -401,7 +459,7 @@ git clone https://github.com/Pirushalini/sign-language-detector.git
 cd sign-language-detector
 git checkout fix-letter-recognition-accuracy
 
-python -m venv .venv
+py -3.11 -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
@@ -415,7 +473,7 @@ cd sign-language-detector
 git checkout fix-letter-recognition-accuracy
 
 sudo apt update && sudo apt install -y python3-tk
-python3 -m venv .venv
+python3.11 -m venv .venv      # or python3.9, python3.10, python3.12
 source .venv/bin/activate
 python -m pip install --upgrade pip
 pip install -r requirements.txt
@@ -438,15 +496,12 @@ python app.py
 python import_dataset.py
 
 # 2. Record or supplement personal static templates
-python calibrate.py --letters E I O
+python calibrate.py --letters I O --append
 
 # 3. Record or supplement motion letters
-python record_motion.py --letters H
+python record_motion.py --letters H J --append
 
-# 4. (Optional) Run static benchmark evaluation
-python evaluate.py
-
-# 5. Launch the detector
+# 4. Launch the detector
 python app.py
 ```
 
@@ -479,8 +534,8 @@ python app.py
 ### Interface Elements
 
 - **Left Card:** Video feed (`cam_box`), status indicator (`dot`, `status_label`), FPS indicator, "Start"/"Stop" toggle, "Pause"/"Resume" toggle, camera selection dropdown, and "Record Motion" button.
-- **Top Right Card:** Large 56pt letter readout, Mode badge (`Mode: Static` or `Mode: Motion`), confidence bar, hold progress bar, Top 3 candidates, and motion recognizer status.
-- **Bottom Right Card:** Accumulated text box (28pt font), action buttons (**Erase**, **Space**, **Reset** with $\ge 8$ character confirmation, **Copy** to clipboard), and shortcut reminder note.
+- **Top Right Card:** Large 56pt letter readout, Mode badge (`Mode: Static` or `Mode: Dynamic`), confidence bar, hold progress bar, Top 3 candidates, and motion recognizer status.
+- **Bottom Right Card:** Accumulated text box (28pt font), action buttons (**Erase**, **Space**, **Reset**, which asks first when there are more than 15 characters, **Copy** to clipboard), and shortcut reminder note.
 
 ### Keyboard Shortcuts
 
@@ -510,8 +565,8 @@ Values saved in `settings.json` override the defaults in `logic.py`:
 | `auto_space` | `False` | Boolean | Appends a space when hands leave the frame. |
 | `auto_space_delay` | `2.0 s` | 1.0 – 5.0 s | Delay without hands before automatic space is added. |
 | `camera_index` | `0` | 0 – 9 | Video capture device index. |
-| `backend` | `"template"` | `"template"`, `"ml"` | Active recognition backend. |
-| `ml_model` | `"svm_ext"` | String | Saved model identifier in `models/` when ML backend is active. |
+| `backend` | `"template"` | `"template"`, `"ml"` | Recognition backend. Keep `"template"`: the ML code is no longer in the repository, so `"ml"` falls back to template matching. |
+| `ml_model` | `"svm_ext"` | String | Model name for the removed ML backend. Not used at present. |
 
 ---
 
@@ -519,49 +574,45 @@ Values saved in `settings.json` override the defaults in `logic.py`:
 
 ```
 sign-language-detector/
-├── app.py                      # Main desktop GUI (CustomTkinter, background worker)
-├── matcher.py                  # TemplateMatcher (dual-order distance, k-NN, softmax, E/O rerank)
-├── utils.py                    # HandTracker wrapper, 132-D build_features(), camera helpers
-├── motion.py                   # Dynamic gesture engine (DTW, palm frame normalization, H & J)
-├── logic.py                    # Settings dataclass, Smoother majority voting, HoldToAdd logic
-├── calibrate.py                # Guided recording tool for personal static templates
-├── record_motion.py            # Guided recording tool for dynamic motion sequences
-├── import_dataset.py           # Converts external Kaggle CSV landmarks into templates
-├── evaluate.py                 # Static evaluation benchmarks, ablations, confusion matrices
-├── check_templates.py          # Motion template DTW distance auditing and outlier removal
-├── check_static.py             # Static template audit (dataset vs. user recordings)
-├── geometric_features.py       # Experimental offline 152-D and 157-D feature extractors
-├── requirements.txt            # Pinned Python package dependencies
-├── settings.json               # Local user settings overrides (not tracked in Git)
-├── NOTICE.md                   # Third-party dataset provenance and license disclaimer
-├── README.md                   # Project documentation
+├── signdetector/               # The Python library
+│   ├── __init__.py             # Public names: SignDetector, FrameResult, Prediction, predict
+│   ├── detector.py             # SignDetector: predict(), stream(), process_frame()
+│   ├── matcher.py              # Static template matching
+│   ├── motion.py               # Moving letters (H and J)
+│   ├── contact.py              # I / O fingertip contact check
+│   ├── logic.py                # Smoothing and hold-to-add
+│   ├── utils.py                # Hand tracking, 132-D features, camera
+│   ├── _quiet.py               # Hides MediaPipe and OpenCV start-up messages
+│   ├── py.typed                # Tells editors that type hints are included
+│   ├── data/                   # Templates installed with the library
+│   └── README.md               # Library documentation
+├── examples/
+│   └── use_library.py          # Webcam and photo demo of the library
+├── tests/
+│   ├── test_library.py         # Basic library tests
+│   └── test_rigorous.py        # Silence, bad input, long runs, threads, video files
+├── pyproject.toml              # Makes the library installable with pip
 │
-├── assets/
-│   └── alphabet_chart.png      # Reference SLSL fingerspelling chart (british-sign.co.uk)
+├── app.py                      # Desktop app (CustomTkinter, background worker)
+├── matcher.py                  # Template matching used by the app
+├── motion.py                   # Moving letters used by the app
+├── logic.py                    # Settings, smoothing and hold-to-add used by the app
+├── utils.py                    # Hand tracking, features, paths and camera used by the app
+├── calibrate.py                # Records static templates
+├── record_motion.py            # Records movement templates
+├── import_dataset.py           # Converts the external Kaggle CSV files into templates
+├── geometric_features.py       # Experimental 152-D and 157-D features
+├── inspect_templates.py        # Plots and compares static templates
+├── analyze_motion_templates.py # Plots and checks movement templates
+├── requirements.txt            # Packages for the desktop app and tools
+├── settings.json               # Local app settings (not tracked in Git)
 │
 ├── data/
-│   ├── templates_user.npz      # Tracked: 1,143 personal calibration static templates (A-Z)
-│   ├── motion_templates.npz    # Tracked: 68 dynamic motion templates (H, J, NONE)
-│   ├── templates_external.npz  # Untracked: Generated external templates from import_dataset.py
-│   └── external/               # Untracked: Folder for raw Kaggle CSV files
-│
-├── ml/                         # Optional machine learning backend modules
-│   ├── backend.py              # MLBackend adapter (duck-type compatible with TemplateMatcher)
-│   ├── dataset.py              # Landmark dataset loaders and scikit-learn splits
-│   ├── train.py                # Classifier training script (SVM, KNN, Random Forest, MLP)
-│   ├── evaluate_ml.py          # Model evaluation and metrics generation
-│   └── personal_experiments.py # Personal calibration sample efficiency experiments
-│
-├── models/                     # Trained scikit-learn models (*.pkl) and metadata (*.json)
-├── experiments/                # Research scripts (feature ablation, palm-side, 152-D vs 157-D)
-├── reports/                    # Confusion matrices, metrics.json, and experiment logs
-└── tests/                      # Automated test suite
-    ├── conftest.py             # Test fixtures and headless synthetic camera stubs
-    ├── test_pipeline.py        # Feature vector, matcher, and end-to-end pipeline tests
-    ├── test_motion.py          # Dynamic time warping and state machine tests
-    ├── test_gui.py             # CustomTkinter interface and worker tests
-    ├── test_ml.py              # Machine learning backend tests
-    └── test_experiments.py     # Experimental weighting and side-detection tests
+│   ├── templates_user.npz      # Tracked: 1,162 static templates (A-Z without H and J)
+│   ├── motion_templates.npz    # Tracked: 92 movement templates (H, J, NONE)
+│   ├── templates_external.npz  # Untracked: created by import_dataset.py
+│   └── external/               # Untracked: raw Kaggle CSV files
+└── template_analysis/          # Plots created by the two analysis scripts
 ```
 
 ---
@@ -570,40 +621,36 @@ sign-language-detector/
 
 ### Automated Tests
 
-The test suite uses `pytest` and includes headless camera fixtures so tests can run without a physical webcam:
+The tests cover the `signdetector` library and need no webcam:
 
 ```bash
-# Run tests inside an activated Python 3.9-3.12 environment
-pytest tests -q
-
-# Run specific test modules
-pytest tests/test_pipeline.py -v
-pytest tests/test_motion.py -v
-pytest tests/test_gui.py -v
+pip install -e .
+pip install pytest
+python -m pytest tests
 ```
 
-On headless Linux systems:
+Expected result: `56 passed, 1 skipped`. The skipped test needs a photo with visible hands. To run it too:
 
 ```bash
-xvfb-run -a pytest tests -q
+SIGN_PHOTO=/path/to/photo.jpg python -m pytest tests
 ```
 
-> [!NOTE]
-> `pytest` must be installed inside the project virtual environment (`pip install -r requirements.txt`). Running pytest with system Python or an unconfigured environment will produce module import errors.
+The tests check that:
 
-### Offline Benchmarking (`evaluate.py`)
+- the library prints nothing and writes no log files, while real errors stay visible;
+- it does not change the logging settings of the program that uses it;
+- wrong pictures, landmarks, options and files give clear errors;
+- stored examples are recognised, whatever the hand position, size or order;
+- long runs, several detectors, threads and video files work.
 
-Run static template benchmark evaluations:
+They passed on macOS (Python 3.11) and Linux (Python 3.9 to 3.12). Windows has not been tested. The desktop app has no automated tests in this branch.
 
-```bash
-python evaluate.py
-```
+### Recognition Results So Far
 
-`evaluate.py` evaluates:
-1. **Held-Out Split of External Data:** Stratified 80/20 train/test evaluation on external templates.
-2. **Cross-Domain Evaluation:** Tests external templates against user calibration recordings in `data/templates_user.npz`.
+- **Live webcam test (December 2026):** One team member signed A to Z with the library. Every letter was recognised at least once. **R** was missed on the first try, and an extra **H** appeared between **V** and **W**. This is a check that it works, not an accuracy measurement.
+- **Other signers (December 2026):** With the built-in templates, 6 of 24 internet photos of other people were recognised.
 
-### Distinguishing Benchmark Numbers from Live Performance
+The next two results come from an earlier benchmark script that is no longer in the repository:
 
 - **Held-Out Dataset Scores (~99.8%):** Measured on randomly split frames from the Kaggle dataset. Because consecutive frames from single-signer recordings are highly correlated, this number is an optimistic offline benchmark.
 - **Cross-Signer Zero-Shot Drop (~41.8%):** Evaluating external templates against personal calibration recordings from an uncalibrated signer yields a steep performance drop, demonstrating that personal calibration is necessary.
@@ -616,7 +663,7 @@ python evaluate.py
 1. **Hand Overlap & Occlusion:**
    When hands cross deeply or fingers interlock, MediaPipe Hands may lose landmark tracking on the occluded hand.
 2. **Signer Morphological Differences:**
-   Instance-based template matching depends on geometric feature proximity. Without personal calibration, signers with differing hand sizes or finger proportions may experience lower recognition confidence.
+   The templates come only from the project team. People with other hands, camera angles or ways of signing get much weaker results (6 of 24 test photos) until they record their own templates.
 3. **Visually Similar Static Signs:**
    Pairs with similar hand configurations (such as **M** vs. **N**, where three fingers vs. two fingers rest on the palm, or **T** vs. **N**) require deliberate, clear finger placement.
 4. **Lighting Dependency:**
@@ -628,6 +675,9 @@ python evaluate.py
 
 ## Future Improvements
 
+- **More Signers:** Recording templates from more people, then measuring accuracy on people who are not in the templates.
+- **One Copy of the Recognition Code:** Making `app.py` use the `signdetector` library.
+- **Web API:** Adding a small web service on top of the library, if the project needs one.
 - **3D Spatial Contact Modeling:** Integrating depth sensors to directly measure finger-to-palm surface contact.
 - **Language Model Integration:** Adding an $n$-gram or beam-search language model for automatic word-level error correction.
 - **Fingerspelled Numerals:** Expanding the motion and static recognizers to cover SLSL numerals (1–10).
@@ -637,19 +687,17 @@ python evaluate.py
 
 ## Dataset Attribution and License Information
 
-Refer to [NOTICE.md](NOTICE.md) for full provenance and license details:
-
 1. **Landmark Dataset:**
-   - Source: "SLSL Numbers and Alphabet Hand Position for MediaPipe" on Kaggle, uploaded by erentatepe.
-   - Origin: Final-year project repository `SLSL_numbers_and_alphabet_recognition` at Brunel University by datMaul.
+   - Source: "BSL Numbers and Alphabet Hand Position for MediaPipe" on Kaggle, uploaded by erentatepe.
+   - Origin: Final-year project repository `bsl_numbers_and_alphabet_recognition` at Brunel University by datMaul.
    - License Status: Listed as "Unknown" on Kaggle; no license file in the source repository.
    - **Usage Restriction:** The raw CSV files and generated `templates_external.npz` are used solely for educational study and research. They are excluded from version control (`.gitignore`) and are not redistributed.
-2. **SLSL Alphabet Reference Chart:**
-   - Image: `assets/alphabet_chart.png`.
+2. **Alphabet Reference Chart:**
+   - Image: `assets/alphabet_chart.png` (not included in the repository).
    - Source: "British Sign Language Fingerspelling Chart" from [british-sign.co.uk](https://www.british-sign.co.uk/).
    - Copyright: &copy; british-sign.co.uk (marked "Free to print"). Used strictly as an on-screen visual reference.
 3. **Codebase License:**
-   - Application code, feature extractors (`utils.py`), template matcher (`matcher.py`), motion recognizer (`motion.py`), contact detection (`app.py`), and calibration tools were developed independently from scratch.
+   - Application code, feature extractors (`utils.py`), template matcher (`matcher.py`), motion recognizer (`motion.py`), contact detection (`app.py`), the `signdetector` library, and calibration tools were developed independently from scratch.
 
 ---
 
@@ -660,9 +708,10 @@ Refer to [NOTICE.md](NOTICE.md) for full provenance and license details:
 | **"Cannot open camera" or black screen** | Camera in use by another app or OS permission blocked. | Close conflicting apps (Zoom, Teams, FaceTime). On macOS, verify camera access in **System Settings $\rightarrow$ Privacy & Security $\rightarrow$ Camera**. On Windows, DirectShow (`cv2.CAP_DSHOW`) is used automatically. |
 | **"No camera found" in dropdown** | Hardware disconnected or index mismatch. | Reconnect the webcam or select **Camera 1** / **Camera 2** from the dropdown menu. |
 | **"No templates found" banner** | No template files detected in `data/`. | Pull the `fix-letter-recognition-accuracy` branch (includes `templates_user.npz` and `motion_templates.npz`) or run `python calibrate.py`. |
-| **`pip install` fails on `mediapipe`** | Unsupported Python version ($\ge 3.13$). | MediaPipe 0.10.14 provides wheels for Python 3.9 through 3.12. Check `python --version` and recreate your virtual environment with a supported Python version. |
+| **`pip install` fails on `mediapipe`** | Unsupported Python version ($\ge 3.13$). | The supported MediaPipe versions (0.10.14 to 0.10.21) work with Python 3.9 through 3.12. Check `python --version` and recreate your virtual environment with a supported Python version. |
+| **`No module named 'signdetector'` or `'cv2'`** | Another Python environment is active. | Run `which python` (Windows: `where python`), activate the environment where you installed the library, then try again. |
 | **`_tkinter.TclError` on Linux** | Missing system Tkinter package. | Install Tkinter via `sudo apt install -y python3-tk`. |
-| **Low confidence or misclassified letters** | Lighting issues, hand size differences, or missing templates. | Ensure even front lighting. Position both hands centrally. Run `python calibrate.py` to record personal samples; personal templates receive prioritized distance weighting (`0.85x`). |
+| **Low confidence or misclassified letters** | Lighting issues, hand size differences, or missing templates. | Ensure even front lighting. Position both hands centrally. Run `python calibrate.py --append` to add personal samples; personal templates receive prioritized distance weighting (`0.85x`). |
 | **Vowels I and O confused** | Unclear fingertip contact point. | Hold the non-dominant palm flat facing the camera. Touch the tip of the middle finger clearly for **I**, or the ring finger clearly for **O**. |
 | **Dynamic letters H and J not recognized** | Motion too quick/slow or motion recognizer toggled off. | Press `F4` to verify motion recognition is ON (`Motion letters: ON`). Ensure the supporting hand remains steady as a base palm while the dominant hand sweeps forward (**H**) or hooks down from the middle fingertip (**J**). |
 | **Low video frame rate** | High camera resolution or background CPU load. | Frames are resized to a maximum width of 960 px for display. Close competing high-CPU background tasks. Ensure adequate room lighting so the camera sensor does not drop frame rates to compensate for exposure. |
